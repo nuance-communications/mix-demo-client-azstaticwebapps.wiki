@@ -1,10 +1,10 @@
 # Overview
 
-With the 2.0.0 version of the client, the WebSockets transport is used with DLGaaS, to support bidirectional streaming (microphone-based voice input in particular).
+With the 2.0.0 version of the client, web-gRPC is used with DLGaaS, and the WebSockets transport in particular when support for bidirectional streaming (microphone-based voice input) is needed.
 
 When setting up the client __for development__, a specific setup is required.
 
-This document provides insight and guidance to effectively leverage the Voice (Stream) capabilities while developing locally. If you do not intend to leverage this capability, the standard setup will suffice, and the following adaptations are likely not necessary. 
+This document provides insight and guidance to effectively develop locally. 
 
 In short, to support CORS, certificates must be adapted, and a reverse proxy must be set up with access to port 443.
 
@@ -25,19 +25,15 @@ The following is a recipe in linux/macOS.
 The client uses `mkcert` to generate self signed certificates. By default the Makefile's [`certs-setup`](https://github.com/nuance-communications/mix-demo-client-azstaticwebapps/blob/upgrade/v2-voice-support-and-fixes/Makefile#L64) command sets up localhost -- add the URL specified above. 
 
 ```
-cd resources; \
-    $(XMKCERT) demo.mix.nuance.com localhost 127.0.0.1 ::1; \
-    $(XMKCERT) -install
+-               $(XMKCERT) localhost 127.0.0.1 ::1; \
++               $(XMKCERT) demo.mix.nuance.com localhost 127.0.0.1 ::1; \
 ```
 
 The generated file will differ, so be sure to account for it in the subsequent step:
 
 ```
-$(XOPENSSL) pkcs12 -export \
-     -out resources/certificate.pfx \
-     -inkey resources/demo.mix.nuance.com+3-key.pem \
-     -in resources/demo.mix.nuance.com+3.pem \
-     -password file:resources/.password
+-       $(XOPENSSL) pkcs12 -export -out resources/certificate.pfx -inkey resources/localhost+2-key.pem -in resources/localhost+2.pem -password file:resources/.password
++       $(XOPENSSL) pkcs12 -export -out resources/certificate.pfx -inkey resources/demo.mix.nuance.com+3-key.pem -in resources/demo.mix.nuance.com+3.pem -password file:resources/.password
 ```
 
 This certificate can be installed in your keychain store. 
@@ -102,6 +98,23 @@ Edit `/etc/hosts`:
 ```
 127.0.0.1 localhost demo.mix.nuance.com
 ::1 localhost demo.mix.nuance.com
+```
+
+### 4. Docker-Compose File
+
+Update the volume
+
+```
+-      - './resources/localhost+2.pem:/app/localhost+2.pem'
+-      - './resources/localhost+2-key.pem:/app/localhost+2-key.pem'
++      - './resources/demo.mix.nuance.com+3.pem:/app/demo.mix.nuance.com+3.pem'
++      - './resources/demo.mix.nuance.com+3-key.pem:/app/demo.mix.nuance.com+3-key.pem'
+```
+
+Update the command
+```
+-      npm run develop -- -H 0.0.0.0 --https --cert-file localhost+2.pem --key-file localhost+2-key.pem
++      npm run develop -- -H 0.0.0.0 --https --cert-file demo.mix.nuance.com+3.pem --key-file demo.mix.nuance.com+3-key.pem
 ```
 
 ## Note on Geographies
